@@ -13,7 +13,6 @@ import com.stuypulse.robot.subsystems.elevator.ElevatorIO.ElevatorIOOutputs;
 import com.stuypulse.robot.util.PeriodicSubsystem;
 import edu.wpi.first.units.measure.Distance;
 import edu.wpi.first.units.measure.Voltage;
-import edu.wpi.first.wpilibj.Relay.Direction;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
@@ -28,6 +27,8 @@ public class Elevator extends PeriodicSubsystem {
     private final SysIdRoutine sysid;
 
     private ElevatorState state;
+
+    private boolean runningSysId = false;
 
     public Elevator(ElevatorIO io) {
         this.io = io;
@@ -64,6 +65,10 @@ public class Elevator extends PeriodicSubsystem {
         if (!GlobalSettings.EnabledSubsystems.ELEVATOR.get()) {
             stopMotor();
 
+            return;
+        }
+
+        if (runningSysId) {
             return;
         }
 
@@ -121,12 +126,16 @@ public class Elevator extends PeriodicSubsystem {
         return Commands.runOnce(() -> io.seedPosition(Meters.zero()));
     }
 
+    private Command setSysidOverride() {
+        return Commands.runOnce(() -> runningSysId = true);
+    }
+
     public Command sysidQuasi(SysIdRoutine.Direction direction) {
-        return sysid.quasistatic(direction);
+        return setSysidOverride().andThen(sysid.quasistatic(direction));
     }
 
     public Command sysidDynamic(SysIdRoutine.Direction direction) {
-        return sysid.dynamic(direction);
+        return setSysidOverride().andThen(sysid.dynamic(direction));
     }
 
 }
